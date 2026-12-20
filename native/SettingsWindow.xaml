@@ -1,0 +1,27 @@
+<Window x:Class="JuiceDash.Native.SettingsWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Configurações — Juice Dash" Height="650" Width="620"
+ WindowStartupLocation="CenterOwner" Background="#121C2A" Foreground="White">
+ <ScrollViewer Padding="28" VerticalScrollBarVisibility="Auto">
+   <StackPanel>
+     <TextBlock Text="Configurações" FontSize="28" FontWeight="Bold" Margin="0,0,0,22"/>
+     <TextBlock Text="Aparência" FontSize="18" Margin="0,0,0,8"/>
+     <ComboBox Name="ThemeBox" Height="34"><ComboBoxItem Content="Midnight"/><ComboBoxItem Content="Ocean"/><ComboBoxItem Content="Crimson"/></ComboBox>
+     <CheckBox Name="OnlineBox" Content="Buscar informações e capas pela Steam" Margin="0,18,0,8"/>
+     <CheckBox Name="AiScanBox" Content="Permitir validação de jogos pela IA (sob demanda)" Margin="0,5,0,18"/>
+     <TextBlock Text="API OpenAI (chave armazenada criptografada no Windows)" TextWrapping="Wrap" Margin="0,8"/>
+     <PasswordBox Name="OpenAiBox" Height="32" Margin="0,8" Padding="8"/>
+     <TextBlock Text="OMDb API (avaliação IMDb quando disponível)" Margin="0,12,0,5"/>
+     <PasswordBox Name="OmdbBox" Height="32" Padding="8"/>
+     <TextBlock Text="Pastas de jogos" FontSize="18" Margin="0,22,0,8"/>
+     <ListBox Name="FolderList" Height="120" Background="#24354B" Foreground="White"/>
+     <StackPanel Orientation="Horizontal" Margin="0,8">
+       <Button Content="Remover selecionada" Click="RemoveFolder_Click" Padding="10,8"/>
+       <Button Content="Checar GitHub" Click="Github_Click" Padding="10,8"/>
+     </StackPanel>
+     <TextBlock Text="O comando por voz usa o reconhecimento disponível no Windows. Não envie sua chave em capturas ou para o GitHub." TextWrapping="Wrap" Foreground="#A8BED6" Margin="0,16,0,10"/>
+     <Button Content="Salvar" Click="Save_Click" Background="#2876A0" Padding="14"/>
+   </StackPanel>
+ </ScrollViewer>
+</Window>
