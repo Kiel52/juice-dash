@@ -6,6 +6,8 @@ Launcher de jogos para Windows com interface de console. Reúna jogos de várias
 
 [Como usar](#como-usar) · [Compilar](#compilar) · [Plano de evolução](ROADMAP.md) · [Relatar um problema](https://github.com/Kiel52/juice-dash/issues/new)
 
+[Versões e downloads](https://github.com/Kiel52/juice-dash/releases) · [Controles e instruções](LEIA-ME.txt)
+
 ## Como usar
 
 1. Execute `JuiceDash.exe` como usuário comum. Se a 0.2 ainda estiver rodando, encerre-a nas configurações antes de trocar de versão.
@@ -18,7 +20,7 @@ A biblioteca reúne jogos já instalados. O acesso aos jogos e às conquistas co
 ## Versões
 
 - [0.2 beta](https://github.com/Kiel52/juice-dash/tree/v0.2.0-beta) — primeira base para Windows, com favoritos, personalização e busca de artes. Há relatos de falhas na abertura de jogos e nos seletores.
-- **0.3 beta em desenvolvimento** — foco em abertura pelo Windows, busca em segundo plano e navegação por mouse, teclado e controle. Consulte o [plano de evolução](ROADMAP.md) para acompanhar as validações pendentes.
+- **0.3 beta** — foco em abertura pelo Windows, busca em segundo plano e navegação por mouse, teclado e controle. Consulte o [plano de evolução](ROADMAP.md) para acompanhar as validações pendentes.
 
 ## Compilar
 

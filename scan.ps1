@@ -5,30 +5,6 @@ function AddGame($name,$store,$target,$steam,$file) {
  [void]$games.Add(@{Name=$name;Store=$store;Target=$target;Steam=$steam;File=$file})
  }
 }
-$base=(Get-ItemProperty 'HKCU:\Software\Valve\Steam').SteamPath
-if(!$base){$base="${env:ProgramFiles(x86)}\Steam"}
-$folders=@($base)
-$libs=Get-Content -LiteralPath "$base\steamapps\libraryfolders.vdf" -Raw
-foreach($match in [regex]::Matches([string]$libs,'"path"\s*"([^"]+)"')){
- $folders+=$match.Groups[1].Value.Replace('\\','\')
-}
-foreach($dir in ($folders|Sort-Object -Unique)){
- foreach($item in (Get-ChildItem -LiteralPath "$dir\steamapps" -Filter 'appmanifest_*.acf')){
-  $data=Get-Content -LiteralPath $item.FullName -Raw -Encoding UTF8
-  if($data -match '"appid"\s*"(\d+)"'){
-   $id=$Matches[1]
-   if($id -ne '228980' -and $data -match '"StateFlags"\s*"(\d+)"' -and ([int]$Matches[1] -band 4) -and $data -match '"name"\s*"([^"]+)"'){
-    AddGame $Matches[1] Steam "steam://rungameid/$id" $id
-   }
-  }
- }
-}
-foreach($item in (Get-ChildItem -LiteralPath "$env:ProgramData\Epic\EpicGamesLauncher\Data\Manifests" -Filter '*.item')){
- $game=Get-Content -LiteralPath $item.FullName -Raw -Encoding UTF8|ConvertFrom-Json
- if($game.LaunchExecutable -and !$game.bIsIncompleteInstall -and (Test-Path -LiteralPath $game.InstallLocation) -and $game.AppName -match '^[\w.-]+$'){
-  AddGame $game.DisplayName 'Epic Games' "com.epicgames.launcher://apps/$($game.AppName)?action=launch&silent=true" '' ($game.InstallLocation+'\'+$game.LaunchExecutable)
- }
-}
 foreach($entry in (Get-ChildItem 'HKLM:\SOFTWARE\WOW6432Node\GOG.com\Games','HKLM:\SOFTWARE\GOG.com\Games')){
  $game=Get-ItemProperty $entry.PSPath
  if($game.exe -like '*.exe' -and (Test-Path -LiteralPath $game.exe)){
@@ -44,25 +20,29 @@ foreach($pkg in (Get-AppxPackage)){
   }
  }
 }
-$roots=@{}
-foreach($drive in (Get-PSDrive -PSProvider FileSystem)){
- if($drive.Root -match '^[A-Z]:\\$'){
- foreach($folder in @('Games','Jogos','GOG Games','EA Games','Ubisoft Games','Battle.net Games','Riot Games')){
- $roots[($drive.Root+$folder)]=$folder
- }
+# Installed games outside common folders, including shortcuts with a
+# game-specific category. Read shortcut targets without invoking them.
+$paths=@('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')
+foreach($app in (Get-ItemProperty -Path $paths)){
+ if(!$app.DisplayName -or $app.PSChildName -like 'Steam App *'){continue}
+ $icon=([string]$app.DisplayIcon -replace ',[-0-9]+$','').Trim('"')
+ if($icon -notmatch '^[a-z]:\\.+\.exe$' -or $icon -match 'unins|setup|update|installer|launcher|helper|crash'){continue}
+ $dir=Split-Path -LiteralPath $icon
+ if($app.Publisher -match 'Ubisoft|Bethesda|Capcom|Bandai Namco|Electronic Arts|Square Enix|Rockstar Games|CD Projekt|Warner Bros. Games|Sega|2K Games|Activision|Blizzard|Konami' -or $dir -match '\\(games|jogos|pc games|gog games)\\' -or (Test-Path -LiteralPath "$dir\UnityPlayer.dll") -or (Test-Path -LiteralPath "$dir\steam_api64.dll")){
+ if(Test-Path -LiteralPath $icon -PathType Leaf){AddGame $app.DisplayName 'Detectado' $icon '' $icon}
  }
 }
-$roots["$env:ProgramFiles\EA Games"]='EA'
-$roots["${env:ProgramFiles(x86)}\Origin Games"]='Origin'
-$roots["${env:ProgramFiles(x86)}\Ubisoft\Ubisoft Game Launcher\games"]='Ubisoft'
-foreach($root in $roots.Keys){
- foreach($dir in (Get-ChildItem -LiteralPath $root -Directory)){
- if($dir.Attributes -band [IO.FileAttributes]::ReparsePoint){continue}
- $candidate=Get-ChildItem -LiteralPath $dir.FullName -File -Filter '*.exe' | Where-Object {
- $_.Name -notmatch 'unins|setup|install|redist|crash|helper|anticheat|update|repair|config|support|benchmark|report|vcredist'
- } | Sort-Object Length -Descending | Select-Object -First 1
- if($candidate){
- AddGame $dir.Name 'Detectado' $candidate.FullName '' $candidate.FullName
+$ws=New-Object -ComObject WScript.Shell
+foreach($location in @('DesktopDirectory','CommonDesktopDirectory','Programs','CommonPrograms')){
+ $root=[Environment]::GetFolderPath($location)
+ if(!$root){continue}
+ foreach($link in (Get-ChildItem -LiteralPath $root -File -Filter '*.lnk' -Recurse:($location -like '*Programs'))){
+ $shortcut=$ws.CreateShortcut($link.FullName)
+ $path=$shortcut.TargetPath
+ if($path -notmatch '^[a-z]:\\.+\.exe$' -or $shortcut.Arguments -or $path -match 'unins|setup|update|installer|helper|crash'){continue}
+ $dir=Split-Path -LiteralPath $path
+ if($link.FullName -match '\\(games|jogos)\\' -or $dir -match '\\(games|jogos|pc games|gog games)\\|\\Binaries\\Win(32|64)' -or (Test-Path -LiteralPath "$dir\UnityPlayer.dll") -or (Test-Path -LiteralPath "$dir\steam_api64.dll")){
+ if(Test-Path -LiteralPath $path -PathType Leaf){AddGame $link.BaseName 'Detectado' $path '' $path}
  }
  }
 }

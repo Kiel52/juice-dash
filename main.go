@@ -23,11 +23,17 @@ import (
 //go:embed index.html
 var html []byte
 
+//go:embed dash.css
+var css []byte
+
 //go:embed logo.png
 var logo []byte
 
-type Game struct{ Name, Store, Target, Steam, File, ID string }
-type Config struct{ Folders, Manual []string }
+type Game struct{ Name, Store, Target, Steam, File, ID, Root string }
+type Config struct {
+	Folders, Manual []string
+	Overrides       map[string]string
+}
 
 var cfg Config
 var configPath string
@@ -45,7 +51,7 @@ func localGame(p, store string) Game {
 	if strings.EqualFold(name, "game") || strings.EqualFold(name, "start") || strings.EqualFold(name, "launcher") {
 		name = filepath.Base(filepath.Dir(p))
 	}
-	return Game{Name: strings.ReplaceAll(name, "_", " "), Target: p, File: p, Store: store}
+	return Game{Name: strings.ReplaceAll(cleanName.ReplaceAllString(name, ""), "_", " "), Target: p, File: p, Store: store}
 }
 func collect(initial []Game, c Config) ([]Game, []string) {
 	result := []Game{}
@@ -60,7 +66,9 @@ func collect(initial []Game, c Config) ([]Game, []string) {
 		if g.File != "" {
 			seen[strings.ToLower(filepath.Clean(g.File))] = true
 		}
-		g.ID = fmt.Sprintf("%x", sha256.Sum256([]byte(key)))[:24]
+		if g.ID == "" {
+			g.ID = fmt.Sprintf("%x", sha256.Sum256([]byte(key)))[:24]
+		}
 		result = append(result, g)
 	}
 	for _, g := range initial {
@@ -84,11 +92,10 @@ func collect(initial []Game, c Config) ([]Game, []string) {
 				return nil
 			}
 			if d.IsDir() {
-				switch strings.ToLower(d.Name()) {
-				case "windows", "$recycle.bin", "system volume information", "_commonredist", "redist", "directx", "__installer", "prereqs":
+				if p != folder && blocked.MatchString(d.Name()) {
 					return fs.SkipDir
 				}
-			} else if strings.EqualFold(filepath.Ext(p), ".exe") && !skip.MatchString(d.Name()) && d.Type().IsRegular() {
+			} else if candidate(d.Name()) && d.Type().IsRegular() {
 				add(localGame(p, "Pasta"))
 			}
 			return nil
@@ -155,9 +162,34 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		case "/":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Write(html)
+		case "/dash.css":
+			w.Header().Set("Content-Type", "text/css; charset=utf-8")
+			w.Write(css)
 		case "/logo.png":
 			w.Header().Set("Content-Type", "image/png")
 			w.Write(logo)
+		case "/session":
+			if r.Header.Get("Accept") != "text/event-stream" || r.Header.Get("Sec-Fetch-Site") != "same-origin" {
+				http.Error(w, "Evento inválido", 400)
+				return
+			}
+			w.Header().Set("Content-Type", "text/event-stream")
+			clients.Add(1)
+			defer clients.Add(-1)
+			ticker := time.NewTicker(20 * time.Second)
+			defer ticker.Stop()
+			for {
+				lastSeen.Store(time.Now().Unix())
+				if _, e := fmt.Fprint(w, ": juice\n\n"); e != nil {
+					return
+				}
+				w.(http.Flusher).Flush()
+				select {
+				case <-r.Context().Done():
+					return
+				case <-ticker.C:
+				}
+			}
 		case "/token":
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(token)
@@ -189,69 +221,7 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		output.Encode(lookup(arg))
 		return
 	}
-	mu.Lock()
-	defer mu.Unlock()
-	defer func() { lastSeen.Store(time.Now().Unix()) }()
-	next := Config{Folders: append([]string{}, cfg.Folders...), Manual: append([]string{}, cfg.Manual...)}
-	switch r.URL.Path {
-	case "/quit":
-		output.Encode(true)
-		go func() { time.Sleep(time.Second); os.Exit(0) }()
-		return
-	case "/launch":
-		g, ok := library[arg]
-		if !ok || launch(g) != nil {
-			http.Error(w, "Confira se o jogo e o launcher continuam instalados.", 400)
-			return
-		}
-		output.Encode(true)
-		return
-	case "/folder", "/manual":
-		folder := r.URL.Path == "/folder"
-		p, e := pick(folder)
-		if e != nil {
-			http.Error(w, "Não foi possível abrir o seletor do Windows.", 500)
-			return
-		}
-		if p == "" {
-			output.Encode(nil)
-			return
-		}
-		list := &next.Folders
-		if !folder {
-			if !executable(p) {
-				http.Error(w, "Selecione um executável válido.", 400)
-				return
-			}
-			list = &next.Manual
-		}
-		*list = append(remove(*list, p), p)
-	case "/remove":
-		next.Folders = remove(next.Folders, arg)
-		next.Manual = remove(next.Manual, arg)
-	case "/scan":
-	default:
-		http.NotFound(w, r)
-		return
-	}
-	if r.URL.Path != "/scan" {
-		data, _ := json.Marshal(next)
-		if os.WriteFile(configPath+".tmp", data, 0600) != nil || os.Rename(configPath+".tmp", configPath) != nil {
-			http.Error(w, "Não consegui salvar as fontes.", 500)
-			return
-		}
-		cfg = next
-	}
-	initial, e := stores()
-	games, warnings := collect(initial, cfg)
-	if e != nil {
-		warnings = append(warnings, "Não foi possível consultar as lojas pelo Windows PowerShell.")
-	}
-	library = map[string]Game{}
-	for _, g := range games {
-		library[g.ID] = g
-	}
-	output.Encode(map[string]any{"games": games, "sources": append(next.Folders, next.Manual...), "warnings": warnings})
+	command(w, r, arg)
 }
 func remove(list []string, p string) []string {
 	out := []string{}
@@ -263,6 +233,15 @@ func remove(list []string, p string) []string {
 	return out
 }
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "--pick" {
+		p, err := nativePicker(os.Args[2] == "folder")
+		if err != nil {
+			fmt.Print(err)
+			os.Exit(1)
+		}
+		fmt.Print(p)
+		return
+	}
 	dir, _ := os.UserConfigDir()
 	dir = filepath.Join(dir, "JuiceDash")
 	os.MkdirAll(dir, 0700)
@@ -275,9 +254,21 @@ func main() {
 		return
 	}
 	lastSeen.Store(time.Now().Unix())
+	mu.Lock()
+	refresh()
+	mu.Unlock()
+	go func() {
+		for range time.Tick(5 * time.Minute) {
+			mu.Lock()
+			if !view.Busy {
+				refresh()
+			}
+			mu.Unlock()
+		}
+	}()
 	go func() {
 		for range time.Tick(30 * time.Second) {
-			if time.Now().Unix()-lastSeen.Load() > 180 && mu.TryLock() {
+			if clients.Load() == 0 && !picking.Load() && time.Now().Unix()-lastSeen.Load() > 180 && mu.TryLock() {
 				if time.Now().Unix()-lastSeen.Load() > 180 {
 					os.Exit(0)
 				}
