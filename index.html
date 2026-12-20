@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Juice Dash • Jogos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090e17;color:white;font:16px Arial,sans-serif;--mint:#68ffce;--pad:5vw}#scene{position:absolute;inset:0 0 auto;height:83vh;background:center/cover;z-index:-1}#scene:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#090e17 1%,transparent 47%,#070e19a8),linear-gradient(90deg,#060d19e8,transparent 74%)}
+header,nav,button,.row,footer{display:flex;align-items:center;gap:16px}header,footer,.between{justify-content:space-between}header{height:11vh;padding:0 var(--pad)}strong{font-size:22px;letter-spacing:1px;white-space:nowrap;display:flex;align-items:center;gap:12px}i{width:31px;height:31px;border:6px solid var(--mint);border-radius:50%;position:relative}i:before{content:'';position:absolute;inset:5px -13px;border:2px solid var(--mint);border-radius:100%;transform:rotate(-35deg)}
+button,input{border:none;color:inherit;background:#ffffff21;font:inherit;border-radius:30px;padding:14px;cursor:pointer;justify-content:center;gap:10px}button:hover,button:focus-visible{background:#ffffff40}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav button,header button{background:none;padding:10px}nav button.active{color:var(--mint);box-shadow:0 2px var(--mint);border-radius:0}#avatar{background:#263951;border:2px solid var(--mint);width:40px;height:40px;font-weight:bold}
+main,footer{padding:0 var(--pad)}#hero{height:45vh;min-height:295px;display:flex;flex-direction:column;justify-content:center;align-items:start;gap:3vh}h1,h2{margin:0}h1{font-size:clamp(32px,5vw,74px);max-width:65vw;line-height:1}h1 img{width:min(42vw,520px)}#meta{color:#eee;font-size:15px;flex-wrap:wrap}#play{background:var(--mint);color:#071925;padding:15px 44px;font-weight:bold;font-size:18px}#play:hover{filter:brightness(.88)}#play svg{fill:currentColor}#fav.active{color:var(--mint)}#fav.active svg{fill:currentColor}h2{font-size:22px}.between button{background:none;padding:6px;color:#ccc}
+#tiles{display:flex;gap:1.3vw;overflow:auto;scrollbar-width:none;padding:16px var(--pad);margin:0 calc(-1 * var(--pad));scroll-padding:var(--pad)}.tile{position:relative;flex:none;width:var(--size,clamp(124px,min(12vw,19vh),240px));aspect-ratio:2/3;border-radius:13px;background:linear-gradient(145deg,#33566e,#241c43);overflow:hidden;font-weight:bold;overflow-wrap:anywhere}.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.tile.active,.tile:hover{outline:3px solid var(--mint);outline-offset:4px}footer{color:#a5afbd;font-size:14px;margin:2vh 0}kbd{border:1px solid #687181;padding:3px 7px;border-radius:6px;color:white}dialog{color:white;background:#151e2c;border:1px solid #ffffff33;border-radius:22px;width:min(500px,92vw);padding:28px;line-height:1.55}dialog::backdrop{background:#040912bd;backdrop-filter:blur(9px)}a{color:var(--mint)}input{width:100%;margin:14px 0;cursor:text}#results button{width:100%;margin:6px 0}#results{max-height:45vh;overflow:auto}
+@media(max-width:800px){header{flex-wrap:wrap;height:auto;padding-top:14px}nav{order:3;width:100%;justify-content:center;gap:0}nav button{font-size:14px}nav svg,footer span:last-child{display:none}#hero{height:42vh}h1 img{width:78vw}#scene{background-position:62% center}#meta{gap:8px}strong{font-size:17px}.row{gap:9px}}
+[hidden]{display:none!important}#scene{background:linear-gradient(125deg,#16485b,#483470)}#back{width:100%;height:100%;object-fit:cover}dialog{overflow-wrap:anywhere}#body button{margin:7px 0;width:100%}input[type=checkbox]{width:auto}input[type=color]{padding:0;height:32px}#choices{max-height:180px;overflow:auto}h1{overflow-wrap:anywhere;font-size:clamp(28px,4vw,70px)}#status{max-width:55%}#play{color:black}#avatar{font-size:22px}select{padding:7px;border-radius:10px}@media(max-width:600px){.between button{font-size:13px;padding:2px}.between h2{font-size:16px}#status{max-width:100%}}
+</style>
+<div id="scene"><img id="back" alt="" hidden></div>
+<header><strong><i></i>Juice Dash</strong><nav><button class="active" data-icon="home">Início</button><button data-icon="books">Biblioteca</button><button data-icon="cup">Conquistas</button></nav><div class="row"><button id="search" aria-label="Pesquisar" data-icon="search"></button><time></time><button id="avatar" aria-label="Configurações" title="Configurações">⚙</button></div></header>
+<main><section id="hero"><h1></h1><div id="meta" class="row"></div><div class="row"><button id="play" data-icon="play">Jogar</button><button id="fav" data-icon="heart" aria-label="Favoritar"></button><button id="more" aria-label="Detalhes" data-icon="dots"></button></div></section>
+<div class="row between"><h2>Meus jogos</h2><div class="row"><button id="add">＋ Adicionar</button><button id="all">Ver todos</button><button id="prev" aria-label="Anterior" data-icon="left"></button><button id="next" aria-label="Próximo" data-icon="right"></button></div></div>
+<div id="tiles"></div></main>
+<footer><span id="status"></span><span><kbd>←</kbd> <kbd>→</kbd> &nbsp; Navegar　　 <kbd>Enter</kbd> &nbsp; Jogar　　 <kbd>F</kbd> &nbsp; Favoritar</span></footer>
+<dialog><div class="row between"><h2 id="heading"></h2><button onclick="this.closest('dialog').close()">✕</button></div><div id="body"></div></dialog>
+<script>
+const $=s=>document.querySelector(s), paths={
+home:'M3 10L12 3L21 10V21H15V14H9V21H3Z',books:'M4 4V20M9 4V20M14 5L20 20',cup:'M6 3H18V9A6 6 0 0 1 6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 15V21M8 21H16',search:'M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10M16 16L22 22',play:'M6 3L21 12L6 21Z',heart:'M12 21L3 12C-2 4 8 0 12 7C16 0 26 4 21 12Z',dots:'M5 12h.5M12 12h.5M19 12h.5',left:'M15 5L8 12L15 19',right:'M9 5L16 12L9 19',clock:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 14'}
+const icon=k=>'<svg viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
+const modal=$('dialog'),body=$('#body'),tiles=$('#tiles'),storage=localStorage
+let token,games=[],data={games:[],sources:[],warnings:[]},pos=0,busy=false,epoch=0
+const current=()=>games[pos]
+const db=new Promise((resolve,reject)=>{
+ const req=indexedDB.open('juice',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('images')
+ req.onsuccess=()=>resolve(req.result)
+ req.onerror=()=>reject(req.error)
+})
+async function imageFile(key,value){
+ const store=(await db).transaction('images',value===undefined?'readonly':'readwrite').objectStore('images')
+ const r=value===undefined?store.get(key):value?store.put(value,key):store.delete(key)
+ return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})
+}
+function popup(title,html=''){
+ $('#heading').textContent=title;body.innerHTML=html
+ if(!modal.open)modal.showModal()
+}
+function button(name,action,container=body){
+ const b=document.createElement('button');b.textContent=name;b.onclick=action;container.append(b);return b
+}
+function note(text,container=body){
+ const p=document.createElement('p');p.textContent=text;container.append(p)
+}
+async function api(path,value=''){
+ const res=await fetch('/'+path,{method:'POST',headers:{'X-JuiceDash':token},body:JSON.stringify(value)})
+ if(!res.ok)throw Error(await res.text())
+ return res.json()
+}
+function title(g){return storage['title'+g.ID]||g.Name}
+function artID(g){return storage['art'+g.ID]||g.Steam}
+const assets=new Map()
+function paint(g,type,img){
+ const id=artID(g)
+ const key=g.ID+type
+ const version=img.version=(img.version||0)+1
+ img.removeAttribute('src')
+ img.style.opacity=0;img.hidden=false
+ img.onload=()=>{img.hidden=false;img.style.opacity=1}
+ img.onerror=()=>img.hidden=true
+ imageFile(key).catch(()=>null).then(file=>{
+ if(version!==img.version)return
+ if(img.url)URL.revokeObjectURL(img.url)
+ if(file){img.url=URL.createObjectURL(file);img.src=img.url;return}
+ if(!id)return
+ const base='https://cdn.cloudflare.steamstatic.com/steam/apps/'+id+'/'
+ const urls=[base+'library_'+type+'.jpg','https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+id+'/library_'+type+'.jpg',base+'header.jpg']
+ let checked=false
+ img.onerror=async()=>{
+ if(version!==img.version)return
+ if(urls.length===1&&!checked){
+ checked=true
+ if(!assets.has(id))assets.set(id,api('assets',id).catch(()=>({})))
+ const extra=await assets.get(id)
+ if(version!==img.version)return
+ if(extra[type])urls.unshift(extra[type])
+ }
+ if(urls.length)img.src=urls.shift();else img.hidden=true
+ }
+ img.src=urls.shift()
+ })
+}
+function select(i){
+ if(!games.length)return
+ tiles.children[pos]?.classList.remove('active')
+ pos=(i+games.length)%games.length
+ const g=current()
+ storage.last=g.ID
+ const tile=tiles.children[pos]
+ tile.classList.add('active')
+ tile.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})
+ $('h1').textContent=title(g)
+ if(g.Steam==='1551360'&&!storage['title'+g.ID])$('h1').innerHTML='<img src="/logo.png" alt="Forza Horizon 5">'
+ $('#meta').textContent=g.Store
+ $('#fav').classList.toggle('active',!!storage['fav'+g.ID])
+ paint(g,'hero',$('#back'))
+}
+function render(){
+ epoch++
+ for(const img of tiles.querySelectorAll('img'))if(img.url)URL.revokeObjectURL(img.url)
+ tiles.replaceChildren()
+ games=data.games.filter(g=>!storage['hide'+g.ID])
+ if(storage.order==='name')games.sort((a,b)=>title(a).localeCompare(title(b)))
+ if(storage.order==='fav')games.sort((a,b)=>Number(!!storage['fav'+b.ID])-Number(!!storage['fav'+a.ID]))
+ games.forEach((g,i)=>{
+ const b=button(title(g),()=>select(i),tiles);b.className='tile';b.title=title(g)
+ const img=new Image();img.alt='';img.loading=i<10?'eager':'lazy';b.append(img);paint(g,'600x900',img)
+ })
+ $('#status').textContent=games.length+' jogos • '+(data.warnings.join(' • ')||'Biblioteca local')
+ $('#hero .row:last-child').hidden=!games.length
+ if(!games.length){
+ $('#back').version=($('#back').version||0)+1
+ $('h1').textContent='Juice Dash'
+ $('#meta').textContent=busy?'Procurando jogos…':'Escolha uma pasta ou adicione um jogo para começar.'
+ $('#back').hidden=true
+ }else select(Math.max(0,games.findIndex(g=>g.ID===storage.last)))
+ if(!busy&&storage.online==='on')autoArt(epoch)
+ if(!busy&&!storage.online&&games.some(g=>!artID(g))&&!modal.open){
+ popup('Buscar artes automaticamente?')
+ note('Para jogos sem ID Steam, o Juice Dash envia o nome do jogo para a busca da Steam. Você pode mudar isso nas configurações.')
+ button('Buscar capas e fundos',()=>{storage.online='on';modal.close();autoArt(epoch)})
+ button('Usar busca manual',()=>{storage.online='off';modal.close()})
+ }
+}
+const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'')
+async function autoArt(version){
+ for(const [i,g] of games.entries()){
+ if(version!==epoch)return
+ if(artID(g)||g.checked===title(g))continue
+ const term=title(g)
+ const matches=await api('search',term).catch(()=>[])
+ if(version!==epoch)return
+ g.checked=term
+ const match=matches.find(m=>normalize(m.name)===normalize(term))
+ if(match&&!artID(g)){
+ storage['art'+g.ID]=match.id
+ paint(g,'600x900',tiles.children[i].querySelector('img'))
+ if(current()===g)paint(g,'hero',$('#back'))
+ }
+ }
+}
+async function scan(action='scan',arg=''){
+ if(busy){popup("Busca em andamento");note("Aguarde a leitura das pastas e tente novamente.");return}
+ busy=true;epoch++;modal.close()
+ $('#status').textContent=action==='folder'||action==='manual'?'Aguardando seleção do Windows…':'Buscando jogos…'
+ try{
+ if(!token)token=await (await fetch('/token')).json()
+ const result=await api(action,arg)
+ if(result){
+ if(action==='manual'){
+ const g=result.games.find(g=>g.File===result.sources.at(-1))
+ if(g){storage.last=g.ID;delete storage['hide'+g.ID]}
+ }
+ data=result
+ }
+ }catch(e){popup('Erro ao buscar jogos');note(e.message)}
+ finally{busy=false;render()}
+}
+function sources(){
+ popup('Adicionar jogos')
+ button('Escolher pasta e subpastas',()=>scan('folder'))
+ button('Adicionar executável (.exe)',()=>scan('manual'))
+ button('Buscar jogos novamente',()=>scan())
+ note('A busca automática consulta Steam, Epic Games, GOG e jogos compatíveis do Xbox. Adicione somente pastas de confiança. Remover uma fonte mantém os arquivos no PC.')
+ for(const p of data.sources){
+ note(p);button('Remover fonte',()=>scan('remove',p))
+ }
+ for(const g of data.games.filter(g=>storage['hide'+g.ID]))button('Restaurar '+title(g),()=>{delete storage['hide'+g.ID];render();sources()})
+}
+function settings(){
+ popup('Personalizar',`<label>Cor de destaque<input type="color" id="accent"></label>
+ <label>Tamanho das capas<input type="range" min="110" max="240" id="size"></label>
+ <label>Ordem dos jogos <select id="order"><option value="default">Por origem</option><option value="name">A a Z</option><option value="fav">Favoritos primeiro</option></select></label>
+ <p><label><input type="checkbox" id="online"> Buscar artes pelo nome na Steam</label></p>`)
+ $('#accent').value=storage.accent||'#68ffce'
+ $('#size').value=storage.size||160
+ $('#order').value=storage.order||'default'
+ $('#online').checked=storage.online==='on'
+ for(const key of ['accent','size','order','online'])$('#'+key).oninput=e=>{
+ storage[key]=key==='online'?(e.target.checked?'on':'off'):e.target.value
+ theme()
+ if(key==='order'||key==='online')render()
+ }
+ button('Gerenciar fontes e jogos ocultos',sources)
+ button('Encerrar Juice Dash',async()=>{await api('quit');popup('Juice Dash encerrado');note('Você pode fechar esta janela.');window.close()})
+}
+function theme(){
+ document.body.style.setProperty('--mint',storage.accent||'#68ffce')
+ if(storage.size)document.body.style.setProperty('--size',storage.size+'px')
+}
+function details(){
+ const g=current()
+ popup('Editar jogo','<input id="name" aria-label="Nome do jogo"><div id="choices"></div>')
+ const input=$('#name'),choices=$('#choices');input.value=title(g)
+ note(g.Target)
+ button('Salvar nome',()=>{storage['title'+g.ID]=input.value.trim()||g.Name;modal.close();render()})
+ button('Buscar capa e fundo',async()=>{
+ choices.textContent='Buscando na Steam…'
+ const list=await api('search',input.value.trim()).catch(()=>[])
+ choices.textContent=list.length?'Escolha um título':'Sem resultados. Tente outro nome ou ID Steam.'
+ for(const m of list)button(m.name,async()=>{
+ storage['art'+g.ID]=m.id
+ for(const t of ['hero','600x900'])await imageFile(g.ID+t,null)
+ modal.close();render()
+ },choices)
+ })
+ for(const [type,label] of [['600x900','Escolher capa'],['hero','Escolher fundo']]){
+ button(label,()=>{
+ const file=document.createElement('input');file.type='file';file.accept='image/jpeg,image/png,image/webp'
+ file.onchange=async()=>{
+ const f=file.files[0];if(!f)return
+ try{const bitmap=await createImageBitmap(f);bitmap.close();await imageFile(g.ID+type,f);render();modal.close()}
+ catch{note('Não foi possível salvar a imagem. Tente um JPG ou PNG menor.')}
+ };file.click()
+ })
+ }
+ button('Restaurar artes automáticas',async()=>{
+ delete storage['art'+g.ID];delete g.checked
+ for(const t of ['hero','600x900'])await imageFile(g.ID+t,null)
+ render();modal.close()
+ })
+ button('Ocultar da biblioteca',()=>{storage['hide'+g.ID]='1';modal.close();render()})
+}
+function library(){
+ popup('Biblioteca','<input id="q" placeholder="Buscar jogo…"><label><input type="checkbox" id="only"> Apenas favoritos</label><div id="results"></div>')
+ const q=$('#q'),results=$('#results')
+ function filter(){
+ results.replaceChildren()
+ games.forEach((g,i)=>{
+ if(!normalize(title(g)).includes(normalize(q.value))||($('#only').checked&&!storage['fav'+g.ID]))return
+ button(title(g)+' · '+g.Store,()=>{modal.close();select(i)},results)
+ })
+ if(!results.children.length)results.textContent='Nenhum jogo encontrado.'
+ }
+ q.oninput=$('#only').onchange=filter;filter();q.focus()
+}
+async function play(){
+ const g=current()
+ if(!g||busy)return
+ if(['Manual','Pasta','GOG','Detectado'].includes(g.Store)&&!storage['trusted'+g.ID]){
+ popup('Confirmar executável');note('Abra somente se reconhecer este jogo e confiar no arquivo.');note(g.Target)
+ button('Confiar neste caminho e jogar',()=>{storage['trusted'+g.ID]='1';modal.close();play()})
+ return
+ }
+ try{await api('launch',g.ID);$('#status').textContent='Abertura solicitada • '+title(g)}
+ catch(e){popup('Não foi possível abrir');note(e.message)}
+}
+const nav=document.querySelectorAll('nav button')
+nav[0].onclick=()=>select(0)
+nav[1].onclick=$('#search').onclick=$('#all').onclick=library
+nav[2].onclick=()=>{
+ popup('Conquistas')
+ const g=current()
+ if(g?.Steam)body.innerHTML='<a target="_blank" rel="noopener" href="https://steamcommunity.com/my/stats/'+g.Steam+'/?tab=achievements">Ver minhas conquistas na Steam ↗</a>'
+ else note('Selecione um jogo instalado pela Steam para consultar suas conquistas.')
+}
+$('#play').onclick=play
+$('#avatar').onclick=settings
+$('#more').onclick=details
+$('#add').onclick=sources
+$('#next').onclick=()=>select(pos+1)
+$('#prev').onclick=()=>select(pos-1)
+$('#fav').onclick=()=>{
+ const key='fav'+current().ID
+ if(storage[key])delete storage[key];else storage[key]='1'
+ render()
+}
+document.onkeydown=e=>{
+ if(modal.open||!games.length||e.ctrlKey||e.altKey)return
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();document.activeElement.blur();select(pos+(e.key==='ArrowRight'?1:-1))}
+ if(e.key==='Enter'&&document.activeElement===document.body)play()
+ if(e.key.toLowerCase()==='f')$('#fav').click()
+}
+function clock(){$('time').textContent=new Date().toTimeString().slice(0,5)}
+setInterval(()=>{if(token)api('alive').catch(()=>$('#status').textContent='Conexão encerrada. Abra JuiceDash.exe novamente.')},25000)
+clock();setInterval(clock,10000);theme();render();scan()
+</script></html>

@@ -1,0 +1,11 @@
+Juice Dash 0.2 beta | Windows 10/11 x64
+
+Execute JuiceDash.exe como usuário comum. O aplicativo usa o Windows PowerShell integrado, abre em uma janela do Edge ou no navegador padrão e atende apenas no endereço local 127.0.0.1:8477. Não requer Python. O executável não tem assinatura digital.
+
+• A primeira busca consulta Steam, Epic, GOG, alguns pacotes Xbox e pastas comuns de jogos. Jogos em diretórios diferentes, aplicativos protegidos e alguns títulos do Game Pass podem não aparecer.
+• Em + Adicionar, selecione a pasta de jogos ou um arquivo .exe. As pastas são percorridas recursivamente a cada busca. Evite a raiz inteira do disco. Remover uma fonte não apaga jogos. A lista de fontes fica em %APPDATA%\JuiceDash\sources.json.
+• Confira o caminho antes de abrir um executável. A identificação por pasta pode incluir utilitários. O botão de três pontos permite ocultá-los. Use a opção manual caso o jogo tenha um executável específico.
+• Use as setas para navegar, Enter para jogar e F para favoritar. As lojas podem exigir login. A aba Conquistas abre o perfil Steam para títulos reconhecidos pela Steam.
+• Em configurações, escolha cor, tamanho das capas e ordenação. Em três pontos, edite o nome, busque artes por título ou ID Steam ou selecione uma imagem do computador. A escolha de um resultado online substitui capa e fundo locais. As preferências e imagens personalizadas ficam nos dados do navegador. Limpar esses dados apaga as personalizações.
+• A busca automática por nome é opcional e envia os títulos à Steam. A busca manual envia a consulta digitada. Para obter as imagens são feitas consultas por ID à CDN da Steam e, se necessário, à API pública SteamCMD.net. A disponibilidade depende da internet e do catálogo. Se faltar uma imagem, use JPG, PNG ou WebP local.
+• Para sair imediatamente, use Configurações > Encerrar Juice Dash. Ao fechar a janela, o processo local encerra após cerca de três minutos sem comunicação. Se a aba ficar suspensa, reabra o aplicativo.
