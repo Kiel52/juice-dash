@@ -79,6 +79,13 @@ func window(url string) {
 	defer w.Destroy()
 	h := uintptr(w.Window())
 	u := syscall.NewLazyDLL("user32.dll")
+ exe,_:=os.Executable()
+ ep,_:=syscall.UTF16PtrFromString(exe)
+ var large,small uintptr
+ syscall.NewLazyDLL("shell32.dll").NewProc("ExtractIconExW").Call(uintptr(unsafe.Pointer(ep)),0,uintptr(unsafe.Pointer(&large)),uintptr(unsafe.Pointer(&small)),1)
+ if large!=0{u.NewProc("SendMessageW").Call(h,0x80,1,large)}
+ if small!=0{u.NewProc("SendMessageW").Call(h,0x80,0,small);u.NewProc("SendMessageW").Call(h,0x80,2,small)}
+
 	get := u.NewProc("GetWindowLongW")
 	set := u.NewProc("SetWindowLongW")
 	style, _, _ := get.Call(h, uintptr(^uint32(15)))
