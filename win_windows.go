@@ -83,9 +83,10 @@ func window(url string) {
 	set.Call(h, uintptr(^uint32(15)), style&^uintptr(0x00C40000))
 	u.NewProc("SetWindowPos").Call(h, 0, 0, 0, 0, 0, 0x27)
 	show := u.NewProc("ShowWindow")
-	w.Bind("juiceCheckUpdate",checkUpdate)
- w.Bind("juiceInstallUpdate",installUpdate)
- w.Bind("juiceDrag", func() { u.NewProc("ReleaseCapture").Call(); u.NewProc("PostMessageW").Call(h, 0xA1, 2, 0) })
+	w.Bind("juiceCheckUpdate", checkUpdate)
+	w.Bind("juiceUpdateStatus", updateStatus)
+	w.Bind("juiceInstallUpdate", installUpdate)
+	w.Bind("juiceDrag", func() { u.NewProc("ReleaseCapture").Call(); u.NewProc("PostMessageW").Call(h, 0xA1, 2, 0) })
 	w.Bind("juiceClose", func() { go func() { time.Sleep(100 * time.Millisecond); os.Exit(0) }() })
 	w.Bind("juiceMin", func() { show.Call(h, 6) })
 	w.Bind("juiceMax", func() {
@@ -96,7 +97,7 @@ func window(url string) {
 			show.Call(h, 3)
 		}
 	})
-	w.Init(`window.addEventListener('DOMContentLoaded',()=>{const bar=document.createElement('div');bar.style.cssText='position:fixed;top:0;right:0;z-index:2147483647;display:flex;background:#171717;border-radius:0 0 0 8px';[['−',juiceMin],['□',juiceMax],['×',juiceClose]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='width:42px;height:32px;background:transparent;color:white;border:0;font-size:20px;cursor:pointer';b.onclick=()=>f();bar.appendChild(b)});const upd=document.createElement('button');upd.textContent='Atualizar';upd.style.cssText='color:#69efb5;background:#20272b;border:0;padding:6px 12px';upd.onclick=async()=>{const status=await juiceCheckUpdate();if(confirm(status+'\nVerificar e instalar nova versao?')){upd.textContent='Baixando...';alert(await juiceInstallUpdate());upd.textContent='Atualizar'}};bar.prepend(upd);document.body.appendChild(bar);document.addEventListener('mousedown',e=>{if(e.button===0&&e.target.closest('header')&&!e.target.closest('button,input,a,select'))juiceDrag()})});`)
+	w.Init(`window.addEventListener('DOMContentLoaded',()=>{const bar=document.createElement('div');bar.style.cssText='position:fixed;top:0;right:0;z-index:2147483647;display:flex;background:#171717;border-radius:0 0 0 8px';[['−',juiceMin],['□',juiceMax],['×',juiceClose]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='width:42px;height:32px;background:transparent;color:white;border:0;font-size:20px;cursor:pointer';b.onclick=()=>f();bar.appendChild(b)});document.body.appendChild(bar);document.addEventListener('mousedown',e=>{if(e.button===0&&e.target.closest('header')&&!e.target.closest('button,input,a,select'))juiceDrag()})});`)
 	go func() {
 		key := u.NewProc("GetAsyncKeyState")
 		held := false

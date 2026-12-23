@@ -269,6 +269,7 @@ function settings(){
  theme()
  if(key==='order'||key==='online')render()
  }
+ button('Verificar atualizações',()=>checkRelease(true))
  button('Gerenciar fontes e jogos ocultos',sources)
  button('Encerrar Juice Dash',async()=>{if(typeof juiceClose==='function'){juiceClose();return} await api('quit');window.close()})
 }
@@ -482,4 +483,22 @@ $('#fullscreen').onclick=()=>document.fullscreenElement?document.exitFullscreen(
 $('#empty').onclick=sources
 function clock(){$('time').textContent=new Date().toTimeString().slice(0,5)}
 clock();setInterval(clock,10000);theme();boot();requestAnimationFrame(gamepad)
+
+let updatePromptOpen=false;
+async function checkRelease(manual=false){
+ if(typeof juiceUpdateStatus!=='function')return;
+ let v;try{v=await juiceUpdateStatus()}catch(e){if(manual)alert(String(e));return}
+ if(v.error){if(manual)alert('Não foi possível verificar: '+v.error);return}
+ if(!v.available){if(manual)alert('Você já está na versão mais recente: '+v.installed);return}
+ if(updatePromptOpen)return;updatePromptOpen=true;
+ const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;background:#0009;z-index:2147483646;display:grid;place-items:center';
+ const card=document.createElement('div');card.style.cssText='background:#20272b;color:white;padding:28px;border-radius:20px;width:min(420px,90vw);box-shadow:0 20px 80px #0008';
+ const title=document.createElement('h2');title.textContent='Nova atualização disponível';card.append(title);
+ const info=document.createElement('p');info.textContent=v.installed+' → '+v.latest;card.append(info);
+ const ignore=document.createElement('button');ignore.textContent='Ignorar';ignore.onclick=()=>{overlay.remove();updatePromptOpen=false};
+ const install=document.createElement('button');install.textContent='Atualizar agora';install.style.cssText='margin-left:12px;background:#69efb5;color:#10251e';install.onclick=async()=>{ignore.disabled=true;install.disabled=true;info.textContent='Baixando e verificando atualização...';try{info.textContent=await juiceInstallUpdate()}catch(e){info.textContent=String(e)};ignore.disabled=false;install.disabled=false};
+ card.append(ignore,install);overlay.append(card);document.body.append(overlay);
+}
+setTimeout(()=>checkRelease(false),1200);
+
 </script></html>
