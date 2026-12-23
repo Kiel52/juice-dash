@@ -261,6 +261,7 @@ function sources(){
 }
 function settings(){
  popup('Personalizar',`<label>Cor de destaque<input type="color" id="accent"></label>
+ ambientSettings();
  <label>Tamanho das capas<input type="range" min="110" max="240" id="size"></label>
  <label>Ordem dos jogos <select id="order"><option value="default">Por origem</option><option value="name">A a Z</option><option value="fav">Favoritos primeiro</option></select></label>
  <label><input type="checkbox" id="hints"> Mostrar atalhos no rodapé</label><p><label><input type="checkbox" id="online"> Buscar artes pelo nome na Steam</label></p>`)
@@ -519,4 +520,12 @@ async function checkRelease(manual=false){
 }
 setTimeout(()=>checkRelease(false),1200);
 
+const ambientTracks=[{name:'Horizonte',chords:[[48,55,60,64],[45,52,57,60],[41,48,53,57],[43,50,55,62]]},{name:'Neblina',chords:[[50,57,62,65],[46,53,58,62],[48,55,60,63],[45,52,57,64]]},{name:'Órbita',chords:[[48,55,62,67],[43,50,57,62],[45,52,59,64],[41,48,55,60]]}];
+let ambientContext,ambientTimer,ambientMaster,ambientStep=0;
+let ambientMuted=localStorage.getItem('ambientMuted')==='true',ambientChoice=Number(localStorage.getItem('ambientChoice')||0)%ambientTracks.length;
+function ambientPlay(){if(ambientMuted||!ambientContext)return;const t=ambientContext.currentTime;const chord=ambientTracks[ambientChoice].chords[ambientStep++%4];chord.forEach((n,i)=>{const o=ambientContext.createOscillator(),g=ambientContext.createGain();o.type=i===0?'sine':'triangle';o.frequency.value=440*Math.pow(2,(n-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+1.6);g.gain.linearRampToValueAtTime(0,t+6);o.connect(g);g.connect(ambientMaster);o.start(t);o.stop(t+6.1)})}
+function ambientStart(){if(!ambientContext){ambientContext=new AudioContext();ambientMaster=ambientContext.createGain();ambientMaster.gain.value=ambientMuted?0:.65;ambientMaster.connect(ambientContext.destination);ambientTimer=setInterval(ambientPlay,4800);ambientPlay()}ambientContext.resume()}
+function ambientToggle(){ambientMuted=!ambientMuted;localStorage.setItem('ambientMuted',ambientMuted);ambientStart();ambientMaster.gain.setTargetAtTime(ambientMuted?0:.65,ambientContext.currentTime,.15);ambientIcon.textContent=ambientMuted?'♩':'♫';ambientIcon.setAttribute('aria-label',ambientMuted?'Ativar música':'Silenciar música')}
+const ambientIcon=document.createElement('button');ambientIcon.textContent=ambientMuted?'♩':'♫';ambientIcon.title='Ativar ou silenciar música ambiente';ambientIcon.style.cssText='position:fixed;bottom:18px;right:22px;z-index:9999;width:38px;height:38px;border-radius:50%;background:#20252c;color:#eee;border:1px solid #ffffff20;font-size:20px;cursor:pointer';ambientIcon.onclick=ambientToggle;document.body.append(ambientIcon);document.addEventListener('pointerdown',ambientStart,{once:true});
+function ambientSettings(){const label=document.createElement('div');label.textContent='Música ambiente';body.append(label);const sel=document.createElement('select');ambientTracks.forEach((t,i)=>sel.add(new Option(t.name,i)));sel.value=ambientChoice;sel.onchange=()=>{ambientChoice=Number(sel.value);localStorage.setItem('ambientChoice',ambientChoice);ambientStep=0;ambientStart();ambientPlay()};body.append(sel);}
 </script></html>
