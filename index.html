@@ -6,9 +6,9 @@
 <nav><button class="active" data-icon="home">Início</button><button data-icon="books">Biblioteca</button><button data-icon="cup">Conquistas</button></nav>
 <div class="row"><button id="search" aria-label="Pesquisar" data-icon="search"></button><button id="fullscreen" aria-label="Tela cheia" title="Tela cheia" data-icon="expand"></button><time></time><button id="avatar" aria-label="Configurações" title="Configurações" data-icon="tune"></button></div></header>
 <main><section id="hero"><div id="meta"></div><h1></h1><div id="actions" class="row"><button id="play" data-icon="play">Jogar</button><button id="fav" data-icon="heart" aria-label="Favoritar"></button><button id="more" aria-label="Editar jogo" data-icon="dots"></button></div><button id="empty" hidden>Adicionar jogos</button></section>
-<div class="between"><div class="row"><h2>Meus jogos</h2><span id="count"></span></div><div class="row"><button id="add">＋ Adicionar</button><button id="all">Ver todos</button><button id="prev" aria-label="Anterior" data-icon="left"></button><button id="next" aria-label="Próximo" data-icon="right"></button></div></div>
+<section id="favoriteSection" hidden><h2>Favoritos</h2><div id="favoriteTiles"></div></section><div class="between"><div class="row"><h2>Todos os jogos</h2><span id="count"></span></div><div class="row"><button id="add">＋ Adicionar</button><button id="all">Ver todos</button><button id="prev" aria-label="Anterior" data-icon="left"></button><button id="next" aria-label="Próximo" data-icon="right"></button></div></div>
 <div id="tiles"></div></main>
-<footer><span id="status" role="status"></span><span id="tips" hidden>Setas ou WASD · Navegar　 Enter · Jogar　 F · Favoritar　 M · Editar</span><span id="build">v0.3 beta</span></footer>
+<footer><span id="status" role="status"></span><span id="tips" hidden>Setas ou WASD · Navegar　 Enter · Jogar　 F · Favoritar　 M · Editar</span><span id="build">v0.2.3</span></footer>
 <div id="toast" role="status" hidden></div>
 <dialog><div class="row between"><h2 id="heading"></h2><button onclick="this.closest('dialog').close()">✕</button></div><div id="body"></div></dialog>
 <script>
@@ -55,13 +55,13 @@ function paint(g,type,img){
  const version=img.version=(img.version||0)+1
  img.removeAttribute('src')
  img.style.opacity=0;img.hidden=false
- img.onload=()=>{img.hidden=false;img.style.opacity=1}
+ img.classList.remove('fallbackArt');img.onload=()=>{img.hidden=false;img.style.opacity=1}
  img.onerror=()=>img.hidden=true
  imageFile(key).catch(()=>null).then(file=>{
  if(version!==img.version)return
  if(img.url)URL.revokeObjectURL(img.url)
  if(file){img.url=URL.createObjectURL(file);img.src=img.url;return}
- if(!id)return
+ if(!id){if(type==='600x900')fallbackCover(g,img,version);else img.hidden=true;return}
  const base='https://cdn.cloudflare.steamstatic.com/steam/apps/'+id+'/'
  const urls=[base+'library_'+type+'.jpg','https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+id+'/library_'+type+'.jpg',base+'header.jpg']
  let checked=false
@@ -74,7 +74,7 @@ function paint(g,type,img){
  if(version!==img.version)return
  if(extra[type])urls.unshift(extra[type])
  }
- if(urls.length)img.src=urls.shift();else img.hidden=true
+ if(urls.length)img.src=urls.shift();else if(type==='600x900')fallbackCover(g,img,version);else img.hidden=true
  }
  img.src=urls.shift()
  })
@@ -94,12 +94,12 @@ function metadata(){
 }
 function select(i,scroll=true){
  if(!games.length)return
- tiles.children[pos]?.classList.remove('active')
+ document.querySelectorAll(".tile.active").forEach(b=>b.classList.remove("active"))
  pos=(i+games.length)%games.length
  const g=current()
  storage.last=g.ID
  const tile=tiles.children[pos]
- tile.classList.add('active')
+ tile.classList.add('active');document.querySelectorAll('#favoriteTiles .tile').forEach(b=>b.classList.toggle('active',b.dataset.game===g.ID))
  if(scroll)tile.scrollIntoView({inline:'nearest',block:'nearest',behavior:'instant'})
  const heading=$('h1')
  heading.textContent=title(g)
@@ -109,8 +109,14 @@ function select(i,scroll=true){
  metadata()
  $('#scene').style.setProperty('--shade',color(g))
  $('#fav').classList.toggle('active',!!storage['fav'+g.ID])
- paint(g,'hero',$('#back'))
+ if(!storage.wallpaper)paint(g,'hero',$('#back'))
 }
+
+async function loadWallpaper(){if(!storage.wallpaper)return;const f=await imageFile('wallpaper').catch(()=>null);if(!f)return;const img=$('#back');img.version=(img.version||0)+1;if(img.url)URL.revokeObjectURL(img.url);img.url=URL.createObjectURL(f);img.onerror=null;img.onload=()=>{img.hidden=false;img.style.opacity=1};img.src=img.url}
+async function fallbackCover(g,img,v){let f=await imageFile(g.ID+'icon').catch(()=>null);if(img.version!==v)return;img.classList.add('fallbackArt');if(f){img.url=URL.createObjectURL(f);img.src=img.url;return}let raw=await api('exeicon',g.ID).catch(()=>null);if(img.version!==v)return;if(raw){img.onerror=()=>{img.hidden=true};img.src='data:image/png;base64,'+raw}else img.hidden=true}
+async function addGameIcon(g,b){const f=await imageFile(g.ID+'icon').catch(()=>null);if(!f||!b.isConnected)return;const img=new Image();img.className='customGameIcon';img.alt='';img.src=URL.createObjectURL(f);img.onload=()=>URL.revokeObjectURL(img.src);b.append(img)}
+function drawFavorites(){const row=$('#favoriteTiles');for(const img of row.querySelectorAll('img')){img.version++;if(img.url)URL.revokeObjectURL(img.url)}row.replaceChildren();games.forEach((g,i)=>{if(!storage['fav'+g.ID])return;const b=button(title(g),()=>{select(i,false);play(g)},row);b.className='tile';b.dataset.game=g.ID;b.style.setProperty('--shade',color(g));b.onpointerenter=()=>select(i,false);b.onfocus=()=>select(i,false);const img=new Image();img.alt='';b.append(img);paint(g,'600x900',img);addGameIcon(g,b)});$('#favoriteSection').hidden=!row.children.length}
+
 function status(){
  $('#count').textContent=games.length
  $('#status').classList.toggle('busy',!!data.busy)
@@ -131,18 +137,18 @@ function render(){
  b.onpointermove=e=>{if(e.pointerType==='mouse'&&i!==pos)select(i,false)}
  b.onpointerenter=e=>{if(e.pointerType==='mouse'&&i!==pos&&(e.movementX||e.movementY))select(i,false)}
  b.onfocus=()=>{if(b.matches(':focus-visible')&&i!==pos)select(i)}
- const img=new Image();img.alt='';img.loading=i<10?'eager':'lazy';b.append(img);paint(g,'600x900',img)
+ const img=new Image();img.alt='';img.loading=i<10?'eager':'lazy';b.append(img);paint(g,'600x900',img);addGameIcon(g,b)
  if(storage['fav'+g.ID])b.insertAdjacentHTML('beforeend','<mark>'+icon('heart')+'</mark>')
  b.toggleAttribute('data-live',live.has(g.ID))
  })
- status()
+ drawFavorites();status()
  $('#actions').hidden=!games.length
  $('#empty').hidden=!!games.length
  if(!games.length){
  $('#back').version=($('#back').version||0)+1
  $('h1').textContent=data.busy?'Buscando jogos…':'Sua biblioteca'
  $('#meta').textContent='Juice Dash'
- $('#back').hidden=true
+ if(!storage.wallpaper)$('#back').hidden=true
  }else{
  if(keep)tiles.scrollLeft=before
  const index=games.findIndex(g=>g.ID===storage.last)
@@ -171,7 +177,7 @@ async function autoArt(version){
  if(match&&!artID(g)){
  storage['art'+g.ID]=match.id
  paint(g,'600x900',tiles.children[i].querySelector('img'))
- if(current()===g)paint(g,'hero',$('#back'))
+ if(current()===g)if(!storage.wallpaper)paint(g,'hero',$('#back'))
  }
  }
 }
@@ -269,6 +275,8 @@ function settings(){
  theme()
  if(key==='order'||key==='online')render()
  }
+ button('Escolher papel de parede',()=>{const f=document.createElement('input');f.type='file';f.accept='image/png,image/jpeg,image/webp';f.onchange=async()=>{try{const file=f.files[0];if(!file)return;const b=await createImageBitmap(file);b.close();await imageFile('wallpaper',file);storage.wallpaper='1';loadWallpaper();modal.close()}catch{toast('Imagem inválida')}};f.click()})
+ button('Restaurar papel de parede automático',async()=>{delete storage.wallpaper;await imageFile('wallpaper',null);if(current())paint(current(),'hero',$('#back'));modal.close()})
  button('Verificar atualizações',()=>checkRelease(true))
  button('Gerenciar fontes e jogos ocultos',sources)
  button('Encerrar Juice Dash',async()=>{if(typeof juiceClose==='function'){juiceClose();return} await api('quit');window.close()})
@@ -300,7 +308,7 @@ function details(){
  modal.close();render()
  },choices)
  })
- for(const [type,label] of [['600x900','Escolher capa'],['hero','Escolher fundo']]){
+ for(const [type,label] of [['600x900','Escolher capa'],['hero','Escolher fundo'],['icon','Escolher ícone personalizado']]){
  button(label,()=>{
  const file=document.createElement('input');file.type='file';file.accept='image/jpeg,image/png,image/webp'
  file.onchange=async()=>{
@@ -315,6 +323,8 @@ function details(){
  for(const t of ['hero','600x900'])await imageFile(g.ID+t,null)
  render();modal.close()
  })
+ button(storage['fav'+g.ID]?'Remover dos favoritos':'Adicionar aos favoritos',()=>{if(storage['fav'+g.ID])delete storage['fav'+g.ID];else storage['fav'+g.ID]='1';modal.close();render()})
+ button('Remover ícone personalizado',async()=>{await imageFile(g.ID+'icon',null);render();modal.close()})
  button('Ocultar da biblioteca',()=>{storage['hide'+g.ID]='1';modal.close();render()})
 }
 function groupOf(g){return storage['group'+g.ID]||(['Steam','Xbox','GOG','Epic Games'].includes(g.Store)?'official':g.Store==='Manual'||g.Store==='Personalizado'?'other':'unknown')}
@@ -357,7 +367,7 @@ function drawLibrary(){
  const b=button('',()=>{if(groupOf(g)==='unknown'){toast('Confirme o jogo antes de abrir');return}select(games.indexOf(g),false);play(g)},wrap);b.className='libCard'
  const img=new Image();img.alt='';b.append(img)
  if(groupOf(g)==='unknown'){img.className='exeIcon';exeIcon(g,img)}else paint(g,'600x900',img)
- const name=document.createElement('strong');name.textContent=title(g);b.append(name)
+ const name=document.createElement('strong');name.textContent=title(g);b.append(name);addGameIcon(g,b)
  const platform=document.createElement('small');platform.textContent=g.Store;b.append(platform)
  const move=button(groupOf(g)==='unknown'?'Restaurar para Outros jogos':'Mover para não reconhecidos',()=>moveGroup(g,groupOf(g)==='unknown'?'other':'unknown'),wrap);move.className='groupMove'
  b.oncontextmenu=e=>{e.preventDefault();if(groupOf(g)!=='unknown'){select(games.indexOf(g),false);details()}}
@@ -482,7 +492,7 @@ function gamepad(time){
 $('#fullscreen').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('#empty').onclick=sources
 function clock(){$('time').textContent=new Date().toTimeString().slice(0,5)}
-clock();setInterval(clock,10000);theme();boot();requestAnimationFrame(gamepad)
+clock();setInterval(clock,10000);theme();loadWallpaper();boot();requestAnimationFrame(gamepad)
 
 let updatePromptOpen=false;
 async function checkRelease(manual=false){
