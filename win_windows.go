@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf16"
+ "unsafe"
+ "github.com/jchv/go-webview2/pkg/edge"
 )
 
 //go:embed scan.ps1
@@ -83,11 +85,34 @@ func window(url string) {
 	set.Call(h, uintptr(^uint32(15)), style&^uintptr(0x00C40000))
 	u.NewProc("SetWindowPos").Call(h, 0, 0, 0, 0, 0, 0x27)
 	show := u.NewProc("ShowWindow")
-	w.Bind("juiceSteamOpen", func(link string) error {
- if !strings.HasPrefix(link,"https://steamcommunity.com/"){return nil}
- exe,e:=os.Executable();if e!=nil{return e}
- return exec.Command(exe,"--steam-view",link).Start()
+	var steam *edge.Chromium
+ var child uintptr
+ var visible bool
+ resizeSteam:=func(){
+ if child==0{return}
+ var rect [4]int32
+ u.NewProc("GetClientRect").Call(h,uintptr(unsafe.Pointer(&rect[0])))
+ dpi,_,_:=u.NewProc("GetDpiForWindow").Call(h);if dpi==0{dpi=96}
+ top:=int32(120*dpi/96);if rect[3]<=top{return}
+ u.NewProc("SetWindowPos").Call(child,0,0,uintptr(top),uintptr(rect[2]),uintptr(rect[3]-top),0x10)
+ if steam!=nil{steam.Resize()}
+ }
+ w.Bind("juiceSteamOpen",func(link string){
+ if !strings.HasPrefix(link,"https://steamcommunity.com/"){return}
+ w.Dispatch(func(){
+ if steam==nil{
+ cls,_:=syscall.UTF16PtrFromString("STATIC")
+ child,_,_=u.NewProc("CreateWindowExW").Call(0,uintptr(unsafe.Pointer(cls)),0,0x46000000,0,120,100,100,h,0,0,0)
+ if child==0{return}
+ steam=edge.NewChromium();steam.DataPath=filepath.Join(os.Getenv("APPDATA"),"JuiceDash","SteamWebView")
+ steam.MessageCallback=func(string){}
+ if !steam.Embed(child){u.NewProc("DestroyWindow").Call(child);child=0;steam=nil;return}
+ }
+ visible=true;resizeSteam();show.Call(child,5);steam.Show();steam.Navigate(link)
  })
+ })
+ w.Bind("juiceSteamHide",func(){w.Dispatch(func(){visible=false;if child!=0{show.Call(child,0);steam.Hide()}})})
+ w.Bind("juiceSteamResize",func(){w.Dispatch(func(){if visible{resizeSteam()}})})
  w.Bind("juiceCheckUpdate", checkUpdate)
 	w.Bind("juiceUpdateStatus", updateStatus)
 	w.Bind("juiceInstallUpdate", installUpdate)
