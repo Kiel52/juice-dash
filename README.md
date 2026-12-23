@@ -1,5 +1,5 @@
-<p align="center"><img src="logo.png" width="128" alt="Juice Dash"></p>
-<h1 align="center">Juice Dash</h1>
+<p align="center"><img src="banner.png" width="900" alt="Juice Dash"></p>
+
 <p align="center">Sua biblioteca de jogos, em um só lugar.</p>
 
 ## Sobre
