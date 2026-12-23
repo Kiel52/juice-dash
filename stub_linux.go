@@ -13,3 +13,5 @@ func window(url string)                                                     {}
 func steamRoot() string                                                     { return "" }
 func fixedVolumes() []string                                                { return nil }
 func runningPaths(names map[string]bool, includeSteam bool) map[string]bool { return nil }
+
+func steamView(link string) {}

@@ -83,7 +83,11 @@ func window(url string) {
 	set.Call(h, uintptr(^uint32(15)), style&^uintptr(0x00C40000))
 	u.NewProc("SetWindowPos").Call(h, 0, 0, 0, 0, 0, 0x27)
 	show := u.NewProc("ShowWindow")
-	w.Bind("juiceSteamOpen", func(link string) { if strings.HasPrefix(link,"https://steamcommunity.com/"){shellOpen(link,"","")} })
+	w.Bind("juiceSteamOpen", func(link string) error {
+ if !strings.HasPrefix(link,"https://steamcommunity.com/"){return nil}
+ exe,e:=os.Executable();if e!=nil{return e}
+ return exec.Command(exe,"--steam-view",link).Start()
+ })
  w.Bind("juiceCheckUpdate", checkUpdate)
 	w.Bind("juiceUpdateStatus", updateStatus)
 	w.Bind("juiceInstallUpdate", installUpdate)
@@ -115,4 +119,12 @@ func window(url string) {
 
 	w.Navigate(url)
 	w.Run()
+}
+
+func steamView(link string){
+ if !strings.HasPrefix(link,"https://steamcommunity.com/"){return}
+ runtime.LockOSThread();defer runtime.UnlockOSThread()
+ w:=webview.NewWithOptions(webview.WebViewOptions{DataPath:filepath.Join(os.Getenv("APPDATA"),"JuiceDash","SteamWebView"),WindowOptions:webview.WindowOptions{Title:"Juice Dash - Steam",Width:1080,Height:760,Center:true}})
+ if w==nil{return};defer w.Destroy()
+ w.Navigate(link);w.Run()
 }

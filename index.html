@@ -8,7 +8,7 @@
 <main><section id="hero"><div id="meta"></div><h1></h1><div id="actions" class="row"><button id="play" data-icon="play">Jogar</button><button id="fav" data-icon="heart" aria-label="Favoritar"></button><button id="more" aria-label="Editar jogo" data-icon="dots"></button></div><button id="empty" hidden>Adicionar jogos</button></section>
 <section id="favoriteSection" hidden><h2>Favoritos</h2><div id="favoriteTiles"></div></section><div class="between"><div class="row"><h2>Todos os jogos</h2><span id="count"></span></div><div class="row"><button id="add">＋ Adicionar</button><button id="all">Ver todos</button><button id="prev" aria-label="Anterior" data-icon="left"></button><button id="next" aria-label="Próximo" data-icon="right"></button></div></div>
 <div id="tiles"></div></main>
-<footer><span id="status" role="status"></span><span id="tips" hidden>Setas ou WASD · Navegar　 Enter · Jogar　 F · Favoritar　 M · Editar</span><span id="build">v0.2.4</span></footer>
+<footer><span id="status" role="status"></span><span id="tips" hidden>Setas ou WASD · Navegar　 Enter · Jogar　 F · Favoritar　 M · Editar</span><span id="build">v0.2.5</span></footer>
 <div id="toast" role="status" hidden></div>
 <dialog><div class="row between"><h2 id="heading"></h2><button onclick="this.closest('dialog').close()">✕</button></div><div id="body"></div></dialog>
 <script>
@@ -399,7 +399,7 @@ const recycle=document.createElement('button');recycle.id='recycle';recycle.titl
 nav[1].onclick=$('#search').onclick=$('#all').onclick=library
 nav[2].onclick=()=>{
  popup('Conquistas Steam');
- note('Entre na Steam pelo navegador oficial. O QR Code, quando disponível, será exibido pela própria Steam.');
+ note('Entre na Steam na janela integrada. O QR Code, quando disponível, será exibido pela própria Steam.');
  button('Entrar na Steam',()=>juiceSteamOpen('https://steamcommunity.com/login/home/'));
  const g=current();
  if(g?.Steam)button('Minhas conquistas: '+title(g),()=>juiceSteamOpen('https://steamcommunity.com/my/stats/'+g.Steam+'/?tab=achievements'));

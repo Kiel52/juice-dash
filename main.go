@@ -244,6 +244,7 @@ func remove(list []string, p string) []string {
 	return out
 }
 func main() {
+ if len(os.Args)==3 && os.Args[1]=="--steam-view"{steamView(os.Args[2]);return}
  if len(os.Args)==4 && os.Args[1]=="--apply-update"{applyUpdate(os.Args[2],os.Args[3]);return}
 	if len(os.Args) == 3 && os.Args[1] == "--pick" {
 		p, err := nativePicker(os.Args[2] == "folder")
