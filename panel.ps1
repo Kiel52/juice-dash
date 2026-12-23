@@ -21,8 +21,14 @@ function Button($name,$action){$b=New-Object Windows.Forms.Button;$b.Text=$name;
 function Label($name){$l=New-Object Windows.Forms.Label;$l.Text=$name;$l.Width=400;$l.Height=28;$l.Font=New-Object Drawing.Font('Segoe UI',11,[Drawing.FontStyle]::Bold);$l.Add_MouseDown($drag);$flow.Controls.Add($l)}
 Label 'JUICE DASH  |  Alt + F2';Button 'Fechar painel' {$f.Hide()}
 $captureAction={
+if($script:capturing){return};$script:capturing=$true
 $f.Hide();$widget.Hide();Start-Sleep -Milliseconds 400
-try{$bounds=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$bmp=New-Object Drawing.Bitmap($bounds.Width,$bounds.Height);$g=[Drawing.Graphics]::FromImage($bmp);$g.CopyFromScreen($bounds.Location,[Drawing.Point]::Empty,$bounds.Size);$bmp.Save((Join-Path $shots ((Get-Date -Format 'yyyyMMdd-HHmmss-fff')+'.png')),[Drawing.Imaging.ImageFormat]::Png);$g.Dispose();$bmp.Dispose()}finally{$f.Show()}
+$ok=$false
+try{$bounds=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$bmp=New-Object Drawing.Bitmap($bounds.Width,$bounds.Height);$g=[Drawing.Graphics]::FromImage($bmp);try{$g.CopyFromScreen($bounds.Location,[Drawing.Point]::Empty,$bounds.Size);$bmp.Save((Join-Path $shots ((Get-Date -Format 'yyyyMMdd-HHmmss-fff')+'.png')),[Drawing.Imaging.ImageFormat]::Png);$ok=$true}finally{$g.Dispose();$bmp.Dispose()}}catch{}finally{$script:capturing=$false}
+$toast=New-Object Windows.Forms.Form;$toast.FormBorderStyle='None';$toast.ShowInTaskbar=$false;$toast.TopMost=$true;$toast.Size=New-Object Drawing.Size(360,75);$toast.BackColor=$f.BackColor;$toast.StartPosition='Manual'
+$area=[Windows.Forms.Screen]::PrimaryScreen.WorkingArea;$toast.Location=New-Object Drawing.Point(($area.Right-375),($area.Bottom-90))
+$msg=New-Object Windows.Forms.Label;$msg.Dock='Fill';$msg.TextAlign='MiddleCenter';$msg.ForeColor=[Drawing.Color]::White;$msg.Font=New-Object Drawing.Font('Segoe UI',12);$msg.Text=if($ok){'Captura de tela realizada'}else{'Falha ao realizar captura'};$toast.Controls.Add($msg)
+$toast.Show();$t=New-Object Windows.Forms.Timer;$t.Interval=3000;$t.Tag=$toast;$t.Add_Tick({param($sender,$e);$sender.Stop();$sender.Tag.Close();$sender.Dispose()});$t.Start()
 }
 Button 'Screenshot (F8)' $captureAction
 Button 'Abrir pasta de screenshots' {Start-Process explorer.exe $shots}
