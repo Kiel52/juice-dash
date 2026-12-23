@@ -77,3 +77,24 @@ input[type=color]{padding:0;height:32px}
 @media(max-width:960px){nav{gap:1px}nav button{padding:10px;font-size:14px}header .row{gap:4px}#tips{display:none}#hero{min-height:258px}.tile{width:clamp(110px,var(--size),180px)}}
 @media(max-width:760px){header{flex-wrap:wrap;height:auto;padding-top:14px}nav{order:3;width:100%;justify-content:center;margin-top:8px}nav svg,#fullscreen,.between #all{display:none}#hero{height:42vh}h1{max-width:88vw}.between button{padding:6px;font-size:14px}.row{gap:6px}#tiles{gap:15px}#count{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+header{padding-right:140px!important;cursor:move}header button{cursor:pointer}
+#libraryPage[hidden]{display:none!important}
+#libraryPage{position:fixed;inset:85px 0 45px;display:grid;grid-template-columns:230px 1fr;background:#111418;z-index:5;color:#fff}
+#libraryPage aside{padding:24px 16px;overflow:auto;background:#191d22}
+#libraryPage aside h3{font-size:13px;color:#9ca3af;margin:24px 8px 8px}
+#libFilters button{display:block;width:100%;text-align:left;margin:4px 0;padding:10px;border-radius:5px;background:transparent}
+#libFilters button.active{background:#303a35;border-left:3px solid var(--mint)}
+#libraryPage article{padding:24px;overflow:auto}
+.libTop{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.libTop h1{font-size:32px;margin:0 auto 0 0}
+#libGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px}
+.libCard{display:flex;flex-direction:column;align-items:stretch;text-align:left;min-width:0;background:#23272d;padding:0 0 10px;border-radius:6px;overflow:hidden}
+.libCard img{width:100%;aspect-ratio:2/3;object-fit:cover;background:#30353d}
+.libCard strong,.libCard small{padding:5px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libCard small{color:#aab2bc}
+
+#recycle{position:fixed;right:20px;top:68px;z-index:20;background:#252b31;border-radius:8px;width:40px;height:36px;font-size:22px}
+.libWrap{min-width:0}.libWrap .libCard{width:100%}.libCard .exeIcon{object-fit:contain;padding:28px;box-sizing:border-box;image-rendering:auto}.groupMove{font-size:11px;width:100%;margin-top:5px;white-space:normal;padding:7px}
+
+body{font-family:'Segoe UI',system-ui,sans-serif}button,.libCard,.groupMove{transition:background-color .16s ease,box-shadow .16s ease,filter .16s ease; border-radius:12px}button:hover,.libCard:hover,.groupMove:hover{box-shadow:0 0 0 2px #6bf5c4,0 0 18px #6bf5c444;filter:brightness(1.08)}button:focus-visible{outline:2px solid #6bf5c4;outline-offset:3px}

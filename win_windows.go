@@ -3,13 +3,19 @@ package main
 import (
 	"context"
 	_ "embed"
+	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
+	webview "github.com/jchv/go-webview2"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
+	"unicode/utf16"
 )
 
 //go:embed scan.ps1
@@ -19,7 +25,7 @@ func ps(code string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-STA", "-Command", "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);"+code)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 	b, e := cmd.Output()
 	return strings.TrimSpace(string(b)), e
 }
@@ -31,12 +37,80 @@ func stores() ([]Game, error) {
 	}
 	return games, e
 }
-func window(url string) {
-	for _, v := range []string{"ProgramFiles(x86)", "ProgramFiles"} {
-		path := filepath.Join(os.Getenv(v), "Microsoft", "Edge", "Application", "msedge.exe")
-		if filepath.IsAbs(path) && exec.Command(path, "--app="+url).Start() == nil {
-			return
-		}
+
+//go:embed panel.ps1
+var panelScript string
+var panelMu sync.Mutex
+var panelProcess *exec.Cmd
+
+func openPanel() {
+	panelMu.Lock()
+	defer panelMu.Unlock()
+	if panelProcess != nil {
+		return
 	}
-	shellOpen(url, "", "")
+	path := filepath.Join(os.TempDir(), "JuiceDash-panel.ps1")
+	if os.WriteFile(path, []byte(panelScript), 0600) != nil {
+		return
+	}
+	u := utf16.Encode([]rune(panelScript))
+	b := make([]byte, len(u)*2)
+	for i, v := range u {
+		binary.LittleEndian.PutUint16(b[i*2:], v)
+	}
+	cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-STA", "-EncodedCommand", base64.StdEncoding.EncodeToString(b))
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	if cmd.Start() != nil {
+		return
+	}
+	panelProcess = cmd
+	go func() { cmd.Wait(); panelMu.Lock(); panelProcess = nil; panelMu.Unlock() }()
+}
+func window(url string) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	w := webview.NewWithOptions(webview.WebViewOptions{WindowOptions: webview.WindowOptions{Title: "Juice Dash", Width: 1280, Height: 800, Center: true}})
+	if w == nil {
+		shellOpen(url, "", "")
+		return
+	}
+	defer w.Destroy()
+	h := uintptr(w.Window())
+	u := syscall.NewLazyDLL("user32.dll")
+	get := u.NewProc("GetWindowLongW")
+	set := u.NewProc("SetWindowLongW")
+	style, _, _ := get.Call(h, uintptr(^uint32(15)))
+	set.Call(h, uintptr(^uint32(15)), style&^uintptr(0x00C40000))
+	u.NewProc("SetWindowPos").Call(h, 0, 0, 0, 0, 0, 0x27)
+	show := u.NewProc("ShowWindow")
+	w.Bind("juiceCheckUpdate",checkUpdate)
+ w.Bind("juiceInstallUpdate",installUpdate)
+ w.Bind("juiceDrag", func() { u.NewProc("ReleaseCapture").Call(); u.NewProc("PostMessageW").Call(h, 0xA1, 2, 0) })
+	w.Bind("juiceClose", func() { go func() { time.Sleep(100 * time.Millisecond); os.Exit(0) }() })
+	w.Bind("juiceMin", func() { show.Call(h, 6) })
+	w.Bind("juiceMax", func() {
+		v, _, _ := u.NewProc("IsZoomed").Call(h)
+		if v != 0 {
+			show.Call(h, 9)
+		} else {
+			show.Call(h, 3)
+		}
+	})
+	w.Init(`window.addEventListener('DOMContentLoaded',()=>{const bar=document.createElement('div');bar.style.cssText='position:fixed;top:0;right:0;z-index:2147483647;display:flex;background:#171717;border-radius:0 0 0 8px';[['−',juiceMin],['□',juiceMax],['×',juiceClose]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='width:42px;height:32px;background:transparent;color:white;border:0;font-size:20px;cursor:pointer';b.onclick=()=>f();bar.appendChild(b)});const upd=document.createElement('button');upd.textContent='Atualizar';upd.style.cssText='color:#69efb5;background:#20272b;border:0;padding:6px 12px';upd.onclick=async()=>{const status=await juiceCheckUpdate();if(confirm(status+'\nVerificar e instalar nova versao?')){upd.textContent='Baixando...';alert(await juiceInstallUpdate());upd.textContent='Atualizar'}};bar.prepend(upd);document.body.appendChild(bar);document.addEventListener('mousedown',e=>{if(e.button===0&&e.target.closest('header')&&!e.target.closest('button,input,a,select'))juiceDrag()})});`)
+	go func() {
+		key := u.NewProc("GetAsyncKeyState")
+		held := false
+		for range time.Tick(50 * time.Millisecond) {
+			alt, _, _ := key.Call(18)
+			f2, _, _ := key.Call(113)
+			down := alt&0x8000 != 0 && f2&0x8000 != 0
+			if down && !held {
+				openPanel()
+			}
+			held = down
+		}
+	}()
+
+	w.Navigate(url)
+	w.Run()
 }

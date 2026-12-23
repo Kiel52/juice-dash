@@ -122,7 +122,7 @@ function render(){
  const keep=games.length&&current()?.ID===storage.last
  for(const img of tiles.querySelectorAll('img')){img.version++;if(img.url)URL.revokeObjectURL(img.url)}
  tiles.replaceChildren()
- games=data.games.filter(g=>!storage['hide'+g.ID])
+ games=data.games.filter(g=>!storage['hide'+g.ID]&&groupOf(g)!=='unknown')
  if(storage.order==='name')games.sort((a,b)=>title(a).localeCompare(title(b)))
  if(storage.order==='fav')games.sort((a,b)=>Number(!!storage['fav'+b.ID])-Number(!!storage['fav'+a.ID]))
  games.forEach((g,i)=>{
@@ -150,7 +150,7 @@ function render(){
  select(Math.max(0,index),!keep)
  if(pending)storage.last=pending
  }
- if(storage.online==='on')autoArt(epoch)
+ if(libraryOpen)drawLibrary();if(storage.online==='on')autoArt(epoch)
  if(!data.busy&&!storage.online&&games.some(g=>!artID(g))&&!modal.open){
  popup('Buscar artes automaticamente?')
  note('Para jogos sem ID Steam, o Juice Dash envia o nome do jogo para a busca da Steam. Você pode mudar isso nas configurações.')
@@ -270,7 +270,7 @@ function settings(){
  if(key==='order'||key==='online')render()
  }
  button('Gerenciar fontes e jogos ocultos',sources)
- button('Encerrar Juice Dash',async()=>{await api('quit');popup('Juice Dash encerrado');note('Você pode fechar esta janela.');window.close()})
+ button('Encerrar Juice Dash',async()=>{if(typeof juiceClose==='function'){juiceClose();return} await api('quit');window.close()})
 }
 function theme(){
  $('#tips').hidden=storage.hints!=='on'
@@ -316,19 +316,53 @@ function details(){
  })
  button('Ocultar da biblioteca',()=>{storage['hide'+g.ID]='1';modal.close();render()})
 }
+function groupOf(g){return storage['group'+g.ID]||(['Steam','Xbox','GOG','Epic Games'].includes(g.Store)?'official':g.Store==='Manual'||g.Store==='Personalizado'?'other':'unknown')}
+const exeIcons=new Map()
+function exeIcon(g,img){if(!exeIcons.has(g.ID))exeIcons.set(g.ID,api('exeicon',g.ID).catch(()=>''));exeIcons.get(g.ID).then(raw=>{if(raw){img.src='data:image/png;base64,'+raw;img.hidden=false;img.style.opacity=1}})}
+function moveGroup(g,group){storage['group'+g.ID]=group;render()}
+let libraryOpen=false
 function library(){
- popup('Biblioteca','<input id="q" placeholder="Buscar jogo…"><label><input type="checkbox" id="only"> Apenas favoritos</label><div id="results"></div>')
- const q=$('#q'),results=$('#results')
- function filter(){
- results.replaceChildren()
- games.forEach((g,i)=>{
- if(!normalize(title(g)).includes(normalize(q.value))||($('#only').checked&&!storage['fav'+g.ID]))return
- button(title(g)+' · '+g.Store,()=>{modal.close();select(i);play(g)},results)
- })
- if(!results.children.length)results.textContent='Nenhum jogo encontrado.'
+ libraryOpen=true
+ document.querySelector('main').style.display='none'
+ nav[0].classList.remove('active');nav[1].classList.add('active')
+ let panel=$('#libraryPage')
+ if(!panel){
+ panel=document.createElement('section');panel.id='libraryPage'
+ panel.innerHTML='<aside><h2>Biblioteca</h2><div id="libFilters"></div></aside><article><div class="libTop"><h1>Meus jogos</h1><input id="libSearch" placeholder="Buscar jogos"><select id="libSort"><option value="name">A – Z</option><option value="platform">Plataforma</option></select></div><p id="libCount"></p><div id="libGrid"></div></article>'
+ document.querySelector('main').after(panel)
+ $('#libSearch').oninput=drawLibrary;$('#libSort').onchange=drawLibrary
  }
- q.oninput=$('#only').onchange=filter;filter();q.focus()
+ panel.hidden=false;drawLibrary()
 }
+let libFilter='all'
+function drawLibrary(){
+ if(!libraryOpen)return
+ const filters=$('#libFilters'),grid=$('#libGrid')
+ filters.replaceChildren()
+ function item(label,key){const b=button(label,()=>{libFilter=key;drawLibrary()},filters);b.classList.toggle('active',libFilter===key)}
+ function group(label){const h=document.createElement('h3');h.textContent=label;filters.append(h)}
+ item('Todos os jogos','all');item('Meus jogos','mine');item('Favoritos','fav');item('Não reconhecidos','unknown');item('Outros jogos','other')
+ group('Plataformas')
+ for(const platform of [...new Set(games.map(g=>g.Store))].sort())item(platform,'p:'+platform)
+ group('Gêneros')
+ for(const genre of [...new Set(games.map(g=>storage['genre'+g.ID]||'Não classificado'))].sort())item(genre,'g:'+genre)
+ const list=data.games.filter(g=>!storage['hide'+g.ID]).filter(g=>normalize(title(g)).includes(normalize($('#libSearch').value))&&((libFilter==='all'||libFilter==='mine')&&groupOf(g)!=='unknown'||libFilter==='unknown'&&groupOf(g)==='unknown'||libFilter==='other'&&groupOf(g)==='other'||libFilter==='fav'&&groupOf(g)!=='unknown'&&storage['fav'+g.ID]||groupOf(g)!=='unknown'&&(libFilter==='p:'+g.Store||libFilter==='g:'+(storage['genre'+g.ID]||'Não classificado'))))
+ list.sort((a,b)=>($('#libSort').value==='platform'?a.Store.localeCompare(b.Store):0)||title(a).localeCompare(title(b)))
+ $('#libCount').textContent=list.length+' jogos'
+ for(const img of grid.querySelectorAll('img')){img.version++;if(img.url)URL.revokeObjectURL(img.url)}
+ grid.replaceChildren()
+ for(const g of list){
+ const wrap=document.createElement('div');wrap.className='libWrap';grid.append(wrap)
+ const b=button('',()=>{if(groupOf(g)==='unknown'){toast('Confirme o jogo antes de abrir');return}select(games.indexOf(g),false);play(g)},wrap);b.className='libCard'
+ const img=new Image();img.alt='';b.append(img)
+ if(groupOf(g)==='unknown'){img.className='exeIcon';exeIcon(g,img)}else paint(g,'600x900',img)
+ const name=document.createElement('strong');name.textContent=title(g);b.append(name)
+ const platform=document.createElement('small');platform.textContent=g.Store;b.append(platform)
+ const move=button(groupOf(g)==='unknown'?'Restaurar para Outros jogos':'Mover para não reconhecidos',()=>moveGroup(g,groupOf(g)==='unknown'?'other':'unknown'),wrap);move.className='groupMove'
+ b.oncontextmenu=e=>{e.preventDefault();if(groupOf(g)!=='unknown'){select(games.indexOf(g),false);details()}}
+ }
+}
+function homePage(){libraryOpen=false;if($('#libraryPage'))$('#libraryPage').hidden=true;document.querySelector('main').style.display='';nav[1].classList.remove('active');nav[0].classList.add('active');select(0)}
 async function play(g=current()){
  if(!g||launching)return
  if(!['Steam','Epic Games','Xbox','Manual','Personalizado'].includes(g.Store)&&!storage['trusted'+g.ID]){
@@ -350,7 +384,7 @@ async function play(g=current()){
  }finally{setTimeout(()=>launching=false,650)}
 }
 const nav=document.querySelectorAll('nav button')
-nav[0].onclick=()=>select(0)
+const recycle=document.createElement('button');recycle.id='recycle';recycle.title='Jogos não reconhecidos';recycle.textContent='♻';recycle.onclick=()=>{libFilter='unknown';library()};document.body.append(recycle);nav[0].onclick=homePage
 nav[1].onclick=$('#search').onclick=$('#all').onclick=library
 nav[2].onclick=()=>{
  popup('Conquistas')
@@ -404,9 +438,9 @@ function confirmSelection(){
  else sources()
 }
 modal.addEventListener('close',()=>{if(!modal.open)resetFocus()})
-document.addEventListener('pointermove',e=>{if(!modal.open&&(e.movementX||e.movementY))resetFocus()})
+document.addEventListener('pointermove',e=>{if(!libraryOpen&&!modal.open&&(e.movementX||e.movementY))resetFocus()})
 document.onkeydown=e=>{
- if(e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.ctrlKey||e.altKey||e.metaKey||libraryOpen&&!modal.open)return
  const k=e.key.toLowerCase()
  if(modal.open){
  if(!e.target.matches('input,select')&&['arrowup','arrowdown'].includes(k)){e.preventDefault();move(0,k==='arrowup'?-1:1)}

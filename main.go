@@ -213,6 +213,17 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		output.Encode(true)
 		return
 	}
+	if r.URL.Path == "/exeicon" {
+		mu.Lock()
+		g, ok := library[arg]
+		mu.Unlock()
+		if !ok {
+			output.Encode("")
+			return
+		}
+		output.Encode(executableIcon(g.File))
+		return
+	}
 	if r.URL.Path == "/assets" {
 		output.Encode(assets(arg))
 		return
@@ -233,6 +244,7 @@ func remove(list []string, p string) []string {
 	return out
 }
 func main() {
+ if len(os.Args)==4 && os.Args[1]=="--apply-update"{applyUpdate(os.Args[2],os.Args[3]);return}
 	if len(os.Args) == 3 && os.Args[1] == "--pick" {
 		p, err := nativePicker(os.Args[2] == "folder")
 		if err != nil {
@@ -276,7 +288,7 @@ func main() {
 			}
 		}
 	}()
-	go window("http://" + host)
+	go func() { window("http://" + host); os.Exit(0) }()
 	server := http.Server{Handler: http.HandlerFunc(serve), ReadHeaderTimeout: 5 * time.Second}
 	server.Serve(l)
 }

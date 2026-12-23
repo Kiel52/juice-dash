@@ -176,6 +176,7 @@ func command(w http.ResponseWriter, r *http.Request, arg string) {
 			http.Error(w, err.Error(), 400)
 			return
 		}
+		overlayNotice(g.Name)
 		output.Encode(true)
 		return
 	case "/scan":
