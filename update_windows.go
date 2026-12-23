@@ -1,6 +1,6 @@
 package main
 import("crypto/sha256";"encoding/json";"fmt";"io";"net/http";"os";"os/exec";"path/filepath";"strings";"time";"syscall")
-const version="v0.2.0"
+const version="v0.2.1"
 type releaseAsset struct{Name string; Digest string; URL string `json:"browser_download_url"`; Size int64}
 type releaseInfo struct{Tag string `json:"tag_name"`; Assets []releaseAsset}
 func latestRelease()(releaseInfo,error){var v releaseInfo;r,e:=client.Get("https://api.github.com/repos/Kiel52/juice-dash/releases/latest");if e!=nil{return v,e};defer r.Body.Close();if r.StatusCode!=200{return v,fmt.Errorf("GitHub: %s",r.Status)};e=json.NewDecoder(io.LimitReader(r.Body,1<<20)).Decode(&v);return v,e}
