@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "v0.2.7"
+const version = "v0.2.8"
 
 type releaseAsset struct {
 	Name   string
