@@ -93,8 +93,12 @@ func window(url string) {
  var rect [4]int32
  u.NewProc("GetClientRect").Call(h,uintptr(unsafe.Pointer(&rect[0])))
  dpi,_,_:=u.NewProc("GetDpiForWindow").Call(h);if dpi==0{dpi=96}
- top:=int32(120*dpi/96);if rect[3]<=top{return}
- u.NewProc("SetWindowPos").Call(child,0,0,uintptr(top),uintptr(rect[2]),uintptr(rect[3]-top),0x10)
+ top:=int32(150*dpi/96);margin:=int32(24*dpi/96);if rect[3]<=top{return}
+ u.NewProc("SetWindowPos").Call(child,0,uintptr(margin),uintptr(top),uintptr(rect[2]-2*margin),uintptr(rect[3]-top-margin),0x10)
+ gdi:=syscall.NewLazyDLL("gdi32.dll")
+ radius:=uintptr(22*dpi/96)
+ region,_,_:=gdi.NewProc("CreateRoundRectRgn").Call(0,0,uintptr(rect[2]-2*margin+1),uintptr(rect[3]-top-margin+1),radius,radius)
+ if region!=0{ok,_,_:=u.NewProc("SetWindowRgn").Call(child,region,1);if ok==0{gdi.NewProc("DeleteObject").Call(region)}}
  if steam!=nil{steam.Resize()}
  }
  w.Bind("juiceSteamOpen",func(link string){
