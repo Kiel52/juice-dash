@@ -101,7 +101,5 @@ body{font-family:'Segoe UI',system-ui,sans-serif}button,.libCard,.groupMove{tran
 
 #favoriteTiles{display:flex;gap:1.25vw;overflow:auto;padding:16px 5px 20px;scrollbar-width:none}#favoriteSection{margin-bottom:16px}.tile img.fallbackArt{object-fit:contain;inset:10% 15% auto;width:70%;height:55%;filter:drop-shadow(0 5px 12px #0008)}.tile:has(.fallbackArt){align-items:flex-end;padding-bottom:15px}.libCard img.fallbackArt{object-fit:contain;padding:20%;background:linear-gradient(145deg,#34434d,#161c25)}.tile img.customGameIcon,.libCard img.customGameIcon{position:absolute;inset:auto auto 8px 8px;width:36px;height:36px;object-fit:contain;border-radius:8px;background:#101820aa;padding:3px}.libCard{position:relative}#hero{height:38vh}dialog{max-height:85vh;overflow:auto}#back{height:100vh}
 
-/* JUICE_ORANGE_CURSOR */
-html,body,body * {cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M2%202L5%2018L10%2012L16%2010Z%22%20fill%3D%22%23ffad40%22%20stroke%3D%22%23542900%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2219%22%20r%3D%2211%22%20fill%3D%22%23ff8b18%22%20stroke%3D%22%23a84908%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M18%208Q20%201%2029%204Q26%2010%2018%208%22%20fill%3D%22%2359a84a%22%20stroke%3D%22%23326d2b%22%2F%3E%3Cpath%20d%3D%22M11%2015Q13%2011%2017%2011%22%20fill%3D%22none%22%20stroke%3D%22%23ffd99a%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") 2 2, auto !important;}
-input[type=text],input[type=search],textarea,[contenteditable=true]{cursor:text !important;}
-button:disabled{cursor:not-allowed !important;}
+
+html,body,body *{cursor:var(--juice-cursor,auto) !important} input[type=text],input[type=search],textarea,[contenteditable=true]{cursor:text !important} button:disabled{cursor:not-allowed !important}
