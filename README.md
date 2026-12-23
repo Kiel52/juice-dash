@@ -1,44 +1,30 @@
-# Juice Dash
+<p align="center"><img src="logo.png" width="128" alt="Juice Dash"></p>
+<h1 align="center">Juice Dash</h1>
+<p align="center">Sua biblioteca de jogos, em um só lugar.</p>
 
-Launcher de jogos para Windows com interface de console. Reúna jogos de várias lojas e pastas em uma biblioteca com capas, fundos e favoritos.
+## Sobre
+Juice Dash é um launcher para Windows que reúne jogos instalados em uma interface unificada e personalizável.
 
-**Windows 10 e 11 • x64 • Português do Brasil • Beta**
+## Funcionalidades
+- Biblioteca com detecção de jogos Steam, Epic, Xbox e outras fontes.
+- Favoritos, capas e papéis de parede personalizados.
+- Perfil e conquistas Steam integrados, com sessão isolada.
+- Painel de acesso rápido, controles de mídia e captura de tela.
+- Trilha sonora ambiente configurável.
+- Atualizações pelo GitHub.
 
-[Como usar](#como-usar) · [Compilar](#compilar) · [Plano de evolução](ROADMAP.md) · [Relatar um problema](https://github.com/Kiel52/juice-dash/issues/new)
+## Instalação
+Baixe o JuiceDash.exe em [Releases](https://github.com/Kiel52/juice-dash/releases). Execute no Windows com Microsoft Edge WebView2 Runtime disponível.
 
-[Versões e downloads](https://github.com/Kiel52/juice-dash/releases) · [Controles e instruções](LEIA-ME.txt)
+## Desenvolvimento
+Projeto em desenvolvimento antes da versão 1.0. Algumas funções ainda precisam de testes em diferentes computadores.
 
-## Como usar
+## Histórico
+Consulte [CHANGELOG.md](CHANGELOG.md).
 
-1. Execute `JuiceDash.exe` como usuário comum. Se a 0.2 ainda estiver rodando, encerre-a nas configurações antes de trocar de versão.
-2. Aguarde os primeiros resultados ou abra **Adicionar**. Escolha uma pasta de jogos para incluir as subpastas ou indique diretamente um arquivo `.exe`.
-3. Confira o caminho sugerido para jogos detectados automaticamente. Abra apenas arquivos que você reconhece.
-4. Use **•••** para editar o nome, buscar artes por título ou ID da Steam e escolher imagens locais. Em **Configurações**, personalize a cor, o tamanho das capas e a ordenação.
+## Próximos passos
+- Refinamento visual e testes de compatibilidade.
+- Canal de sugestões com consentimento e proteção contra spam.
+- Preparação do lançamento 1.0.
 
-A biblioteca reúne jogos já instalados. O acesso aos jogos e às conquistas continua sujeito à conta e ao launcher de cada loja.
-
-## Versões
-
-- [0.2 beta](https://github.com/Kiel52/juice-dash/tree/v0.2.0-beta) — primeira base para Windows, com favoritos, personalização e busca de artes. Há relatos de falhas na abertura de jogos e nos seletores.
-- **0.3 beta** — foco em abertura pelo Windows, busca em segundo plano e navegação por mouse, teclado e controle. Consulte o [plano de evolução](ROADMAP.md) para acompanhar as validações pendentes.
-
-## Compilar
-
-Instale Go 1.23 ou superior. Na pasta do projeto, execute no PowerShell do Windows x64:
-
-```powershell
-go test ./...
-go build -trimpath -ldflags="-s -w -H=windowsgui" -o JuiceDash.exe .
-```
-
-No Linux com Go instalado, use `go test ./...` e `sh build.sh`. Os testes em Linux usam substitutos para as funções nativas. Uma compilação concluída não comprova o funcionamento das janelas e dos jogos no Windows.
-
-## Dados e privacidade
-
-O aplicativo roda localmente em `127.0.0.1:8477`. A interface abre no Edge ou no navegador padrão. O Windows PowerShell auxilia na descoberta de jogos. A lista de fontes fica em `%APPDATA%\JuiceDash\sources.json`. Favoritos, imagens locais e preferências dependem do perfil do navegador. Não limpe os dados desse endereço se quiser preservá-los.
-
-A busca opcional pelo nome envia títulos à Steam. As imagens são consultadas por ID na CDN da Steam e, se necessário, com metadados de SteamCMD.net. Jogos sem correspondência podem usar imagens locais. A aba de conquistas abre o perfil Steam no navegador.
-
-## Como contribuir com os testes
-
-Abra uma [issue](https://github.com/Kiel52/juice-dash/issues/new) com a versão do Juice Dash, versão do Windows, loja, passos para repetir o problema e mensagem de erro. Oculte seu nome de usuário, caminhos pessoais e dados de conta em capturas de tela.
+Juice Dash é um projeto independente, sem afiliação oficial com Steam, Microsoft ou Epic Games.
